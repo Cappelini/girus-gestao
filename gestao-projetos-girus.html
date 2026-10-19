@@ -1168,6 +1168,38 @@ body {
 .kanban-card:hover .kanban-move-btn { opacity: 1; pointer-events: auto; }
 .kanban-card { cursor: grab; }
 .kanban-card.kd-dragging { opacity: .3; cursor: grabbing; box-shadow: none; transform: none; }
+/* ── RESPONSÁVEL EM DESTAQUE (avatares compartilhados) ── */
+.resp-av { width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border: 2px solid var(--surface2); letter-spacing: .2px; line-height: 1; }
+.resp-av-pair { display: inline-flex; flex-shrink: 0; }
+.resp-av-pair .resp-av + .resp-av { margin-left: -9px; }
+.resp-av-none { background: transparent; color: var(--text3); border: 1.5px dashed var(--text3); }
+.resp-inline { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+[data-theme="light"] .resp-av { border-color: #fff; }
+/* Filtro por responsável (chips) */
+.resp-filter { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--surface2); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.resp-filter-lbl { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; margin-right: 2px; }
+.resp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 4px; border: 1px solid var(--border2); border-radius: 999px; background: var(--surface); color: var(--text2); font-size: 12px; font-weight: 600; font-family: var(--font); cursor: pointer; transition: .12s; }
+.resp-chip.no-av { padding-left: 11px; }
+.resp-chip b { font-size: 10px; font-weight: 700; opacity: .65; }
+.resp-chip:hover { border-color: var(--c); color: var(--text); }
+.resp-chip.active { border-color: var(--c); color: var(--text); background: rgba(127,127,127,.14); background: color-mix(in srgb, var(--c) 20%, transparent); }
+.resp-chip .resp-av { width: 20px; height: 20px; font-size: 9px; border-width: 0; }
+.resp-chip .resp-av-pair .resp-av { border: 1.5px solid var(--surface); }
+/* Faixa do responsável no rodapé do card do Kanban */
+.kanban-card-owner { display: flex; align-items: center; gap: 8px; margin: 10px -12px -10px; padding: 7px 12px; border-radius: 0 0 var(--rs) var(--rs);
+  border-top: 1px solid rgba(127,127,127,.25); border-top-color: color-mix(in srgb, var(--oc) 40%, transparent);
+  background: rgba(127,127,127,.08); background: color-mix(in srgb, var(--oc) 15%, transparent); }
+.kanban-owner-name { font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.kanban-card-owner.no-owner .kanban-owner-name { color: var(--text3); font-weight: 500; font-style: italic; }
+/* Coluna "Concluído" recolhida (modo Ativas) — serve de alvo para arrastar */
+.kanban-col-mini { flex: 0 0 128px; min-width: 128px; cursor: pointer; }
+.kanban-mini-hint { border: 2px dashed var(--border2); border-radius: var(--rs); padding: 16px 8px; font-size: 11px; color: var(--text3); text-align: center; line-height: 1.5; transition: .15s; }
+.kanban-col-mini:hover .kanban-mini-hint { border-color: var(--teal); color: var(--teal2); }
+.kanban-board.only-done .kanban-col { max-width: 440px; }
+/* Seletor Ativas / Concluídas / Todas */
+.status-toggle { margin-right: 6px; padding-right: 12px; border-right: 1px solid var(--border); }
+.status-toggle .vb-n { opacity: .7; margin-left: 4px; font-weight: 700; }
+.actions-empty { padding: 36px 20px; text-align: center; color: var(--text3); font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 /* ── CHECKLIST ───────────────────────────────────────────── */
 .checklist-section { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--border); }
 .checklist-hd { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
@@ -1427,18 +1459,21 @@ body {
 
 /* ── TIMELINE GANTT ── */
 .tl2-outer { display: flex; flex-direction: column; height: calc(100vh - 230px); min-height: 320px; overflow: hidden; }
-.tl2-head-row { display: flex; flex-shrink: 0; border-bottom: 1px solid var(--border); background: var(--surface2); }
-.tl2-head-left {font-family:var(--font-data); width: 276px; min-width: 276px; padding: 0 14px; display: flex; align-items: center; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text3); border-right: 1px solid var(--border); }
-.tl2-head-right { flex: 1; overflow: hidden; }
+/* Scroll ÚNICO (horizontal + vertical): lista de ações e barras nunca dessincronizam */
+.tl2-scroll { flex: 1; overflow: auto; position: relative; }
+.tl2-canvas { position: relative; }
+.tl2-head-row { display: flex; position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.tl2-head-left {font-family:var(--font-data); position: sticky; left: 0; z-index: 21; background: var(--surface2); flex-shrink: 0; width: 276px; min-width: 276px; padding: 0 14px; display: flex; align-items: center; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text3); border-right: 1px solid var(--border); }
+.tl2-head-right { flex-shrink: 0; }
 .tl2-months-wrap { display: flex; }
 .tl2-yr-row { display: flex; height: 20px; border-bottom: 1px solid var(--border2); }
 .tl2-yr-cell { display: flex; align-items: center; padding: 0 6px; font-size: 10px; font-weight: 700; color: var(--text3); border-right: 1px solid var(--border); flex-shrink: 0; }
 .tl2-mo-row { display: flex; height: 26px; }
 .tl2-mo-cell { display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--text3); border-right: 1px solid var(--border2); flex-shrink: 0; }
 .tl2-mo-cell.tl2-today-mo { color: var(--coral); font-weight: 700; }
-.tl2-body-row { display: flex; flex: 1; overflow: hidden; }
-.tl2-left-col { width: 276px; min-width: 276px; overflow-y: auto; overflow-x: hidden; border-right: 1px solid var(--border); }
-.tl2-right-col { flex: 1; overflow: auto; position: relative; }
+.tl2-body-row { display: flex; }
+.tl2-left-col { width: 276px; min-width: 276px; flex-shrink: 0; position: sticky; left: 0; z-index: 15; background: var(--surface); border-right: 1px solid var(--border); }
+.tl2-right-col { flex-shrink: 0; position: relative; }
 .tl2-row-left { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 12px; height: 58px; border-bottom: 1px solid var(--border2); cursor: pointer; transition: background .12s; }
 .tl2-row-left:hover { background: var(--surface3); }
 .tl2-row-left.tl2-done { opacity: .4; }
@@ -2012,7 +2047,7 @@ body {
       <div id="sidebar-user" style="font-size:10px;color:var(--text3);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
       <button id="theme-toggle" onclick="toggleTheme()" style="width:100%;padding:5px 8px;background:none;border:1px solid var(--border2);border-radius:var(--rs);color:var(--text3);font-size:11px;cursor:pointer;font-family:var(--font);text-align:left;margin-bottom:4px" onmouseover="this.style.color='var(--teal2)'" onmouseout="this.style.color='var(--text3)'">☀ Modo claro</button>
             <button onclick="doLogout()" style="width:100%;padding:5px 8px;background:none;border:1px solid var(--border2);border-radius:var(--rs);color:var(--text3);font-size:11px;cursor:pointer;font-family:var(--font);text-align:left" onmouseover="this.style.color='var(--coral2)'" onmouseout="this.style.color='var(--text3)'">⎋ Sair</button>
-      <div style="font-size:9px;color:var(--text3);opacity:0.5;margin-top:4px;text-align:right">v3.3 · 28/07</div>
+      <div style="font-size:9px;color:var(--text3);opacity:0.5;margin-top:4px;text-align:right">v3.4 · 19/10</div>
       <div id="data-ts" style="font-size:9px;color:var(--text3);opacity:0.6;margin-top:2px;text-align:right"></div>
     </div>
   </div>
@@ -3835,6 +3870,9 @@ function renderDetailWithView(id, view) {
   const detail = document.getElementById('proj-detail');
 
   const urgCount = p.actions.filter(a=>a.status==='urgente').length;
+  const nDone = p.actions.filter(a=>a.status==='concluido').length;
+  const nAtv  = p.actions.length - nDone;
+  const sf = getStatusFilter(p.id);
   const catClass = `cat-${p.cat}`;
 
   const viewToggle = `
@@ -3842,6 +3880,13 @@ function renderDetailWithView(id, view) {
       <button class="view-btn ${view==='lista'?'active':''}" onclick="setView('${p.id}','lista')">≡ Lista</button>
       <button class="view-btn ${view==='kanban'?'active':''}" onclick="setView('${p.id}','kanban')">□ Kanban</button>
       <button class="view-btn ${view==='timeline'?'active':''}" onclick="setView('${p.id}','timeline')">— Timeline</button>
+    </div>`;
+
+  const statusToggle = `
+    <div class="view-toggle status-toggle" title="Quais ações exibir">
+      <button class="view-btn ${sf==='ativas'?'active':''}" onclick="setStatusFilter('${p.id}','ativas')">Ativas<span class="vb-n">${nAtv}</span></button>
+      <button class="view-btn ${sf==='concluidas'?'active':''}" onclick="setStatusFilter('${p.id}','concluidas')">Concluídas<span class="vb-n">${nDone}</span></button>
+      <button class="view-btn ${sf==='todas'?'active':''}" onclick="setStatusFilter('${p.id}','todas')">Todas<span class="vb-n">${p.actions.length}</span></button>
     </div>`;
 
   detail.innerHTML = `
@@ -3854,13 +3899,13 @@ function renderDetailWithView(id, view) {
       <div class="meta-item"><strong>Status:</strong> <span class="proj-status-${p.status}">${STATUS_LABEL[p.status]||p.status}</span></div>
       <div class="meta-item"><strong>Responsável:</strong> ${p.resp}</div>
       <div class="meta-item"><strong>Fase:</strong> ${p.phase}</div>
-      <div class="meta-item"><strong>Ações:</strong> ${p.actions.length} total · ${urgCount} urgente${urgCount!==1?'s':''}</div>
+      <div class="meta-item"><strong>Ações:</strong> ${p.actions.length} total (${nAtv} ativas · ${nDone} concluídas) · ${urgCount} urgente${urgCount!==1?'s':''}</div>
     </div>
     ${p.notes ? `<div class="detail-notes-wrap"><div class="detail-notes">📝 ${p.notes}</div></div>` : ''}
     <div class="actions-hd">
       Ações / Entregas
       <div style="display:flex;gap:8px;align-items:center">
-        ${viewToggle}
+        ${statusToggle}${viewToggle}
         <button class="btn-add" onclick="openActionModal('${p.id}')">+ Nova Ação</button>
       </div>
     </div>
@@ -3869,6 +3914,50 @@ function renderDetailWithView(id, view) {
   if (view === 'lista') renderListView(p);
   else if (view === 'kanban') renderKanbanView(p);
   else renderTimelineView(p);
+}
+
+// ── RESPONSÁVEIS + FILTRO DE SITUAÇÃO (compartilhados por Lista/Kanban/Timeline) ──
+const USER_COLORS = { 'Cappelini':'#3B6EA8', 'Capp':'#3B6EA8', 'Helo':'#2A9D8F', 'Capp/Helo':'#7B3FA0' };
+function respColor(r) { return USER_COLORS[r] || '#6B7685'; }
+function respInitials(r) {
+  if (!r) return '?';
+  const w = r.trim().split(/[\s\/\-]+/).filter(Boolean);
+  return (w.length >= 2 ? w[0][0] + w[1][0] : r.substring(0, 2)).toUpperCase();
+}
+function respAvatars(r) {
+  if (!r) return `<span class="resp-av resp-av-none" title="Sem responsável">?</span>`;
+  if (r === 'Capp/Helo') {
+    return `<span class="resp-av-pair" title="Capp/Helo"><span class="resp-av" style="background:${USER_COLORS['Cappelini']}">C</span><span class="resp-av" style="background:${USER_COLORS['Helo']}">H</span></span>`;
+  }
+  return `<span class="resp-av" style="background:${respColor(r)}" title="${r}">${respInitials(r)}</span>`;
+}
+
+const statusFilter = {}; // { [projId]: 'ativas' | 'concluidas' | 'todas' }  — padrão: ativas
+function getStatusFilter(projId) { return statusFilter[projId] || 'ativas'; }
+function setStatusFilter(projId, mode) {
+  statusFilter[projId] = mode;
+  renderDetail(projId);
+}
+function visibleActions(p) {
+  const m = getStatusFilter(p.id);
+  if (m === 'todas') return p.actions;
+  if (m === 'concluidas') return p.actions.filter(a => a.status === 'concluido');
+  return p.actions.filter(a => a.status !== 'concluido');
+}
+function emptyActionsHtml(p) {
+  const mode = getStatusFilter(p.id);
+  const nDone = p.actions.filter(a => a.status === 'concluido').length;
+  let msg = 'Nenhuma ação neste projeto ainda.', btn = '';
+  if (p.actions.length) {
+    if (mode === 'ativas') {
+      msg = 'Nenhuma ação ativa neste projeto.';
+      if (nDone) btn = `<button class="view-btn" onclick="setStatusFilter('${p.id}','concluidas')">Ver ${nDone} concluída${nDone !== 1 ? 's' : ''}</button>`;
+    } else if (mode === 'concluidas') {
+      msg = 'Nenhuma ação concluída ainda.';
+      btn = `<button class="view-btn" onclick="setStatusFilter('${p.id}','ativas')">Voltar para ativas</button>`;
+    }
+  }
+  return `<div class="actions-empty"><div>${msg}</div>${btn}</div>`;
 }
 
 // ── LISTA ────────────────────────────────────────────────────────────────────
@@ -3887,8 +3976,8 @@ function toggleSort(projId, col) {
 
 function sortedActions(p) {
   const s = listSort[p.id];
-  if (!s || !s.col) return p.actions;
-  return [...p.actions].sort((a, b) => {
+  if (!s || !s.col) return visibleActions(p);
+  return [...visibleActions(p)].sort((a, b) => {
     let va = '', vb = '';
     if (s.col === 'tema')     { va = (a.tema||'').toLowerCase(); vb = (b.tema||'').toLowerCase(); }
     if (s.col === 'resp')     { va = (a.resp||'').toLowerCase(); vb = (b.resp||'').toLowerCase(); }
@@ -3923,6 +4012,7 @@ function renderListView(p) {
         <th></th>
       </tr></thead>
       <tbody>
+      ${actions.length === 0 ? `<tr><td colspan="6">${emptyActionsHtml(p)}</td></tr>` : ''}
       ${actions.map(a => `
         <tr class="${a.status==='concluido'?'done':''}">
           <td>
@@ -3930,7 +4020,7 @@ function renderListView(p) {
             ${a.text}
           </td>
           <td>${statusBadge(a.status)}</td>
-          <td>${a.resp}</td>
+          <td>${a.resp ? `<span class="resp-inline">${respAvatars(a.resp)}${a.resp}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
           <td class="${deadClass(a.deadline)}">${fmtDate(a.deadline)}</td>
           <td style="color:var(--gray4);font-size:11px;font-style:italic">${a.notes}</td>
           <td>
@@ -3978,57 +4068,104 @@ function kanbanMoveStatus(projId, actionId, dir) {
   const idx = STATUS_ORDER.indexOf(a.status);
   if (dir === -1 && idx > 0) a.status = STATUS_ORDER[idx-1];
   if (dir === 1 && idx < STATUS_ORDER.length-1) a.status = STATUS_ORDER[idx+1];
+  if (a.status === 'concluido') { if (!a.completedAt) a.completedAt = new Date().toISOString(); }
+  else delete a.completedAt;
   saveState();
   renderKanbanView(p);
 }
 
 function renderKanbanView(p) {
   const el = document.getElementById('actions-view-' + p.id);
-  const activeResp = kanbanFilter[p.id] || '';
+  const mode = getStatusFilter(p.id);
+  const pool = visibleActions(p);   // respeita o seletor Ativas / Concluídas / Todas
 
-  // Collect unique responsáveis for this project
-  const resps = [...new Set(p.actions.map(a => a.resp).filter(Boolean))].sort();
+  // Chips de responsável (contagem já considera o seletor de situação)
+  const respList = [...new Set(pool.map(a => a.resp).filter(Boolean))].sort();
+  const hasNone  = pool.some(a => !a.resp);
+  let activeResp = kanbanFilter[p.id] || '';
+  if (activeResp && !respList.includes(activeResp) && !(activeResp === '__none__' && hasNone)) {
+    activeResp = ''; kanbanFilter[p.id] = '';
+  }
+  const matchResp = a => !activeResp ? true : activeResp === '__none__' ? !a.resp : a.resp === activeResp;
 
-  // Filter bar HTML
+  const chip = (val, label, avatar, n, color) => `
+    <button class="resp-chip${avatar ? '' : ' no-av'}${activeResp === val ? ' active' : ''}" style="--c:${color}"
+            onclick="setKanbanFilter('${p.id}','${val}')" title="Filtrar: ${label}">
+      ${avatar}<span>${label}</span><b>${n}</b>
+    </button>`;
   const filterBar = `
-    <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border);flex-wrap:wrap">
-      <span style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Responsável:</span>
-      <select onchange="setKanbanFilter('${p.id}',this.value)"
-              style="border:1px solid var(--border2);border-radius:var(--rs);padding:5px 10px;font-size:12px;font-family:var(--font);color:var(--text);background:var(--surface);outline:none;cursor:pointer">
-        <option value="" ${activeResp===''?'selected':''}>Todos</option>
-        ${resps.map(r => `<option value="${r}" ${activeResp===r?'selected':''}>${r}</option>`).join('')}
-      </select>
-      ${activeResp ? `<span style="font-size:11px;color:var(--amber2);background:var(--lamber);border:1px solid rgba(233,196,106,.25);padding:2px 10px;border-radius:10px">Filtrando: ${activeResp}</span>` : ''}
+    <div class="resp-filter">
+      <span class="resp-filter-lbl">Responsável</span>
+      ${chip('', 'Todos', '', pool.length, 'var(--navy2)')}
+      ${respList.map(r => chip(r, r, respAvatars(r), pool.filter(a => a.resp === r).length, respColor(r))).join('')}
+      ${hasNone ? chip('__none__', 'Sem responsável', respAvatars(''), pool.filter(a => !a.resp).length, '#6B7685') : ''}
     </div>`;
 
-  const cols = KANBAN_COLS.map(col => {
-    // Filter by status, then optionally by resp
-    let cards = p.actions.filter(a => a.status === col.key);
-    if (activeResp) cards = cards.filter(a => a.resp === activeResp);
+  const cardHtml = (a, col) => {
+    const idx = STATUS_ORDER.indexOf(col.key);
+    const isDone = col.key === 'concluido';
+    const overdue = !isDone && a.deadline && isOverdue(a.deadline);
+    const oc = a.resp ? respColor(a.resp) : '#6B7685';
+    return `
+      <div class="kanban-card" draggable="true" data-action-id="${a.id}" data-proj-id="${p.id}" onclick="if(_kdMoved){_kdMoved=false;return;}openActionModal('${p.id}','${a.id}')">
+        <div class="kanban-card-hd">
+          <span class="kanban-drag-handle" title="Arrastar">⋮⋮</span>
+          ${p.cat ? `<span class="kanban-card-cat">${p.cat}</span>` : ''}
+        </div>
+        ${a.tema ? `<div style="font-size:10px;font-weight:700;color:var(--amber2);margin-bottom:4px;letter-spacing:.3px">${a.tema}</div>` : ''}
+        <div class="kanban-card-title">${a.text}</div>
+        ${(a.checklist && a.checklist.length > 0) ? (() => {
+          const tot = a.checklist.length;
+          const don = a.checklist.filter(i => i.done).length;
+          const pct = Math.round(don / tot * 100);
+          return `<div class="kanban-cl-badge" style="margin-bottom:6px">
+            <div class="kanban-cl-prog"><div class="kanban-cl-prog-bar" style="width:${pct}%"></div></div>
+            <span class="kanban-cl-count">${don}/${tot}</span>
+          </div>`;
+        })() : ''}
+        ${a.notes ? `<div class="kanban-card-notes">${a.notes}</div>` : ''}
+        <div class="kanban-move-btn" onclick="event.stopPropagation()">
+          ${idx > 0 ? `<span onclick="kanbanMoveStatus('${p.id}','${a.id}',-1)">← ${STATUS_LABEL[STATUS_ORDER[idx-1]]}</span>` : ''}
+          ${idx < STATUS_ORDER.length-1 ? `<span onclick="kanbanMoveStatus('${p.id}','${a.id}',1)">→ ${STATUS_LABEL[STATUS_ORDER[idx+1]]}</span>` : ''}
+        </div>
+        <div class="kanban-card-owner${a.resp ? '' : ' no-owner'}" style="--oc:${oc}">
+          ${respAvatars(a.resp)}
+          <span class="kanban-owner-name">${a.resp || 'Sem responsável'}</span>
+          ${a.deadline ? `<span class="kanban-card-dead ${isDone ? '' : deadClass(a.deadline)}" style="margin-left:auto;white-space:nowrap">${overdue ? '⚠ ' : ''}${fmtDate(a.deadline)}</span>` : ''}
+        </div>
+      </div>`;
+  };
 
-    // Sort: concluido por completedAt desc; outros por deadline asc
-    // Kanban: preserve array order (drag-and-drop manages position)
-    // concluído: most recent first if no manual order
-    if (col.key === 'concluido' && !cards.some(a => a.kOrder !== undefined)) {
+  // Quais colunas aparecem em cada modo
+  const keys = mode === 'concluidas' ? ['concluido']
+             : mode === 'todas'      ? STATUS_ORDER
+             : STATUS_ORDER.filter(k => k !== 'concluido');
+
+  const cols = KANBAN_COLS.filter(c => keys.includes(c.key)).map(col => {
+    let cards = p.actions.filter(a => a.status === col.key).filter(matchResp);
+
+    // Concluído: mais recente primeiro; demais: por prazo — a menos que haja ordem manual (kOrder)
+    if (cards.some(a => a.kOrder !== undefined)) {
+      cards = [...cards].sort((a, b) => (a.kOrder ?? 9999) - (b.kOrder ?? 9999));
+    } else if (col.key === 'concluido') {
       cards = [...cards].sort((a, b) => {
         const da = a.completedAt || a.deadline || '';
         const db = b.completedAt || b.deadline || '';
         return da > db ? -1 : da < db ? 1 : 0;
       });
-    } else if (col.key !== 'concluido' && !cards.some(a => a.kOrder !== undefined)) {
+    } else {
       cards = [...cards].sort((a, b) => {
         const da = a.deadline || '9999-99-99';
         const db = b.deadline || '9999-99-99';
         return da < db ? -1 : da > db ? 1 : 0;
       });
-    } else if (cards.some(a => a.kOrder !== undefined)) {
-      cards = [...cards].sort((a, b) => (a.kOrder ?? 9999) - (b.kOrder ?? 9999));
     }
 
     const totalCol = p.actions.filter(a => a.status === col.key).length;
-    const countLabel = activeResp && cards.length !== totalCol
-      ? `${cards.length}/${totalCol}`
-      : `${cards.length}`;
+    const countLabel = activeResp && cards.length !== totalCol ? `${cards.length}/${totalCol}` : `${cards.length}`;
+    const emptyTxt = activeResp
+      ? (activeResp === '__none__' ? 'Nenhuma ação sem responsável' : 'Nenhuma ação para ' + activeResp)
+      : '—';
 
     return `
       <div class="kanban-col" data-status="${col.key}">
@@ -4036,46 +4173,26 @@ function renderKanbanView(p) {
           <span class="kanban-col-hd-label">${_kSvg[col.key] || ''}${col.label}</span>
           <span style="opacity:.6;font-size:10px">${countLabel}</span>
         </div>
-        ${cards.length === 0
-          ? `<div class="kanban-empty">${activeResp ? 'Nenhuma ação para ' + activeResp : '—'}</div>`
-          : cards.map(a => {
-              const idx = STATUS_ORDER.indexOf(col.key);
-              const isOverdueCard = a.deadline && isOverdue(a.deadline);
-              return `
-              <div class="kanban-card" draggable="true" data-action-id="${a.id}" data-proj-id="${p.id}" onclick="if(_kdMoved){_kdMoved=false;return;}openActionModal('${p.id}','${a.id}')">
-                <div class="kanban-card-hd">
-                  <span class="kanban-drag-handle" title="Arrastar">⋮⋮</span>
-                  ${p.cat ? `<span class="kanban-card-cat">${p.cat}</span>` : ''}
-                </div>
-                ${a.tema ? `<div style="font-size:10px;font-weight:700;color:var(--amber2);margin-bottom:4px;letter-spacing:.3px">${a.tema}</div>` : ''}
-                <div class="kanban-card-title">${a.text}</div>
-                ${(a.checklist && a.checklist.length > 0) ? (() => {
-                  const tot = a.checklist.length;
-                  const don = a.checklist.filter(i => i.done).length;
-                  const pct = Math.round(don / tot * 100);
-                  return `<div class="kanban-cl-badge" style="margin-bottom:6px">
-                    <div class="kanban-cl-prog"><div class="kanban-cl-prog-bar" style="width:${pct}%"></div></div>
-                    <span class="kanban-cl-count">${don}/${tot}</span>
-                  </div>`;
-                })() : ''}
-                <div class="kanban-card-meta">
-                  ${a.resp ? (() => {
-                    const initials = a.resp.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
-                    return `<span class="kanban-resp-avatar" title="${a.resp}">${initials}</span><span class="kanban-card-resp">${a.resp}</span>`;
-                  })() : ''}
-                  ${a.deadline ? `<span class="kanban-card-dead ${deadClass(a.deadline)}" style="margin-left:auto">${isOverdueCard ? '⚠ ' : ''}${fmtDate(a.deadline)}</span>` : ''}
-                </div>
-                ${a.notes ? `<div class="kanban-card-notes">${a.notes}</div>` : ''}
-                <div class="kanban-move-btn" onclick="event.stopPropagation()">
-                  ${idx > 0 ? `<span onclick="kanbanMoveStatus('${p.id}','${a.id}',-1)">← ${STATUS_LABEL[STATUS_ORDER[idx-1]]}</span>` : ''}
-                  ${idx < STATUS_ORDER.length-1 ? `<span onclick="kanbanMoveStatus('${p.id}','${a.id}',1)">→ ${STATUS_LABEL[STATUS_ORDER[idx+1]]}</span>` : ''}
-                </div>
-              </div>`;
-            }).join('')
-        }
+        ${cards.length === 0 ? `<div class="kanban-empty">${emptyTxt}</div>` : cards.map(a => cardHtml(a, col)).join('')}
       </div>`;
   });
-  el.innerHTML = filterBar + `<div class="kanban-board">${cols.join('')}</div>`;
+
+  // Modo "Ativas": Concluído fica recolhido, mas continua sendo alvo de arraste
+  if (mode === 'ativas') {
+    const doneCol = KANBAN_COLS.find(c => c.key === 'concluido');
+    const doneN = p.actions.filter(a => a.status === 'concluido' && matchResp(a)).length;
+    cols.push(`
+      <div class="kanban-col kanban-col-mini" data-status="concluido"
+           onclick="setStatusFilter('${p.id}','concluidas')" title="Ver ações concluídas — ou arraste um card até aqui para concluir">
+        <div class="kanban-col-hd" style="${doneCol.hd}">
+          <span class="kanban-col-hd-label">${_kSvg.concluido}${doneCol.label}</span>
+          <span style="opacity:.6;font-size:10px">${doneN}</span>
+        </div>
+        <div class="kanban-mini-hint">Arraste aqui<br>para concluir<br>ou clique para ver</div>
+      </div>`);
+  }
+
+  el.innerHTML = filterBar + `<div class="kanban-board${mode === 'concluidas' ? ' only-done' : ''}">${cols.join('')}</div>`;
   requestAnimationFrame(() => initKanbanDnD(p.id));
 }
 
@@ -4158,6 +4275,8 @@ function _kdDrop(colEl) {
   if (aIdx < 0) { _kdSrc = null; return; }
   const [action] = p.actions.splice(aIdx, 1);
   action.status = toStatus;
+  if (toStatus === 'concluido') { if (!action.completedAt) action.completedAt = new Date().toISOString(); }
+  else delete action.completedAt;
 
   // Find insert position from placeholder
   const ph = document.querySelector('.kanban-drop-ph');
@@ -4209,16 +4328,8 @@ function renderTimelineView(p) {
   // ── Helpers ─────────────────────────────────────────────
   const MON_PT = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
 
-  function initials(resp) {
-    if (!resp) return '??';
-    const w = resp.trim().split(/[\s\/\-]+/);
-    return (w.length >= 2 ? w[0][0]+w[1][0] : resp.substring(0,2)).toUpperCase();
-  }
-
-  function badgeColor(resp) {
-    const map = { 'Cappelini':'#3B6EA8','Capp':'#3B6EA8','Helo':'#2A9D8F','Capp/Helo':'#7B3FA0' };
-    return map[resp] || '#556070';
-  }
+  const initials   = respInitials;   // iniciais/cores compartilhadas com o Kanban
+  const badgeColor = respColor;
 
   function barColor(status) {
     return { urgente:'#E8604C', andamento:'#3B6EA8', afazer:'#4A5568',
@@ -4288,7 +4399,7 @@ function renderTimelineView(p) {
   ).join('');
 
   // ── Rows ─────────────────────────────────────────────────
-  const sorted = [...p.actions].sort((a,b) => {
+  const sorted = [...visibleActions(p)].sort((a,b) => {
     if (!a.deadline && !b.deadline) return 0;
     if (!a.deadline) return 1;
     if (!b.deadline) return -1;
@@ -4331,44 +4442,39 @@ function renderTimelineView(p) {
   });
 
   // ── Assemble ─────────────────────────────────────────────
+  if (sorted.length === 0) { el.innerHTML = emptyActionsHtml(p); return; }
   const uid = p.id;
+  // UM único container rolável (X e Y). Cabeçalho e coluna "Ação" são sticky,
+  // então lista e barras compartilham a mesma rolagem vertical e nunca dessincronizam.
   el.innerHTML = `
   <div class="tl2-outer">
-    <!-- Header row -->
-    <div class="tl2-head-row">
-      <div class="tl2-head-left">Ação</div>
-      <div class="tl2-head-right" id="tl2hr-${uid}">
-        <div style="width:${gridW}px">
-          <div class="tl2-yr-row">${yrHtml}</div>
-          <div class="tl2-mo-row">${moHtml}</div>
-        </div>
-      </div>
-    </div>
-    <!-- Body row -->
-    <div class="tl2-body-row">
-      <div class="tl2-left-col" id="tl2lc-${uid}">${leftRows}</div>
-      <div class="tl2-right-col" id="tl2rc-${uid}">
-        <div style="width:${gridW}px;position:relative">
-          ${gridLines}
-          <div class="tl2-today-line" style="left:${todayX}px">
-            <div class="tl2-today-dot"></div>
+    <div class="tl2-scroll" id="tl2sc-${uid}">
+      <div class="tl2-canvas" style="width:${276 + gridW}px">
+        <div class="tl2-head-row">
+          <div class="tl2-head-left">Ação</div>
+          <div class="tl2-head-right" style="width:${gridW}px">
+            <div class="tl2-yr-row">${yrHtml}</div>
+            <div class="tl2-mo-row">${moHtml}</div>
           </div>
-          ${rightRows}
+        </div>
+        <div class="tl2-body-row">
+          <div class="tl2-left-col">${leftRows}</div>
+          <div class="tl2-right-col" style="width:${gridW}px">
+            ${gridLines}
+            <div class="tl2-today-line" style="left:${todayX}px">
+              <div class="tl2-today-dot"></div>
+            </div>
+            ${rightRows}
+          </div>
         </div>
       </div>
     </div>
   </div>`;
 
-  // Sync horizontal scroll: right-body → header
-  const hdr  = el.querySelector('#tl2hr-'+uid);
-  const body = el.querySelector('#tl2rc-'+uid);
-  if (body && hdr) {
-    body.addEventListener('scroll', () => { hdr.scrollLeft = body.scrollLeft; }, {passive:true});
-    // Scroll to today on open
-    requestAnimationFrame(() => { body.scrollLeft = Math.max(0, todayX - 80); });
-  }
+  // Ao abrir, rola horizontalmente até "hoje"
+  const sc = el.querySelector('#tl2sc-' + uid);
+  if (sc) requestAnimationFrame(() => { sc.scrollLeft = Math.max(0, todayX - 80); });
 }
-
 
 
 function toggleDone(projId, actionId) {
@@ -5666,7 +5772,8 @@ function renderGuia() {
                 <div class="step-desc">No painel de ações, escolha entre:<br>
                   <code>≡ Lista</code> — tabela completa para edição rápida<br>
                   <code>□ Kanban</code> — colunas por status para ver o fluxo<br>
-                  <code>— Timeline</code> — agrupado por prazo para identificar urgências</div>
+                  <code>— Timeline</code> — agrupado por prazo para identificar urgências<br>
+                  <code>Ativas · Concluídas · Todas</code> — por padrão só as ações ativas aparecem; use o seletor ao lado para ver as concluídas</div>
               </div>
             </div>
             <div class="step">
