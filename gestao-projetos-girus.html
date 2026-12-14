@@ -551,6 +551,15 @@ body {
   font-size: 13px;
 }
 .proj-item:hover { background: var(--surface2); }
+.proj-item.archived { opacity: .6; }
+.archived-group { border-top: 1px dashed var(--border); margin-top: 8px; padding-top: 6px; }
+.archived-toggle { cursor: pointer; user-select: none; }
+.archived-toggle:hover { color: var(--teal2); }
+.dot-arquivado { background: var(--text3); }
+.proj-status-arquivado { color: var(--text3); }
+.btn-archive { background: transparent !important; color: var(--text2) !important; border: 1px solid var(--border2) !important; margin-left: 4px; }
+.btn-archive:hover { border-color: var(--teal) !important; color: var(--teal2) !important; }
+.archived-banner { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--rs); background: var(--lamber); color: var(--amber2); font-size: 12px; border-left: 3px solid var(--amber); }
 .proj-item.selected {
   background: var(--lnavy);
   border-left-color: var(--navy2);
@@ -2080,7 +2089,7 @@ body {
       <div id="sidebar-user" style="font-size:10px;color:var(--text3);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
       <button id="theme-toggle" onclick="toggleTheme()" style="width:100%;padding:5px 8px;background:none;border:1px solid var(--border2);border-radius:var(--rs);color:var(--text3);font-size:11px;cursor:pointer;font-family:var(--font);text-align:left;margin-bottom:4px" onmouseover="this.style.color='var(--teal2)'" onmouseout="this.style.color='var(--text3)'">☀ Modo claro</button>
             <button onclick="doLogout()" style="width:100%;padding:5px 8px;background:none;border:1px solid var(--border2);border-radius:var(--rs);color:var(--text3);font-size:11px;cursor:pointer;font-family:var(--font);text-align:left" onmouseover="this.style.color='var(--coral2)'" onmouseout="this.style.color='var(--text3)'">⎋ Sair</button>
-      <div style="font-size:9px;color:var(--text3);opacity:0.5;margin-top:4px;text-align:right">v3.5.1 · 14/12</div>
+      <div style="font-size:9px;color:var(--text3);opacity:0.5;margin-top:4px;text-align:right">v3.6 · 14/12</div>
       <div id="data-ts" style="font-size:9px;color:var(--text3);opacity:0.6;margin-top:2px;text-align:right"></div>
     </div>
   </div>
@@ -2517,6 +2526,7 @@ body {
             <option value="urgente">Urgente</option>
             <option value="afazer">A Fazer</option>
             <option value="concluido">Concluído</option>
+            <option value="arquivado">📦 Arquivado (oculto)</option>
           </select>
         </div>
       </div>
@@ -3255,7 +3265,7 @@ function refreshCurrentView() {
 function updateHojeBadge() {
   const badge = document.getElementById('badge-hoje');
   if (!badge || !state.projects) return;
-  const pending = state.projects
+  const pending = activeProjects()
     .flatMap(p => p.actions)
     .filter(a => a.status !== 'concluido' && (isOverdue(a.deadline) || isToday(a.deadline))).length;
   badge.textContent = pending;
@@ -3456,7 +3466,8 @@ function uid() {
 // ══════════════════════════════════════════════════════════════
 const STATUS_LABEL = {
   urgente: 'Urgente', andamento: 'Em Andamento',
-  afazer: 'A Fazer', concluido: 'Concluído', bloqueado: 'Bloqueado'
+  afazer: 'A Fazer', concluido: 'Concluído', bloqueado: 'Bloqueado',
+  arquivado: 'Arquivado'
 };
 const STATUS_ICON = {
   urgente:   `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
@@ -3549,7 +3560,7 @@ function showTab(name) {
 // DASHBOARD
 // ══════════════════════════════════════════════════════════════
 function renderDashboard() {
-  const all = state.projects;
+  const all = activeProjects();
   const allActions = all.flatMap(p => p.actions.map(a => ({...a, projName: p.name, projCat: p.cat})));
   const urgent = allActions.filter(a => a.status === 'urgente' && a.status !== 'concluido');
   const thisWeek = allActions.filter(a => a.status !== 'concluido' && a.status !== 'bloqueado' && isThisWeek(a.deadline) && a.status !== 'urgente');
@@ -3867,11 +3878,35 @@ function renderDashCharts(projects, allActions) {
 // ══════════════════════════════════════════════════════════════
 // PROJECT LIST
 // ══════════════════════════════════════════════════════════════
+function activeProjects() {
+  return (state.projects || []).filter(p => p.status !== 'arquivado');
+}
+let showArchived = false;
+function toggleArchivedList() { showArchived = !showArchived; renderProjectList(); }
+function toggleArchive(id) {
+  const p = state.projects.find(x => x.id === id);
+  if (!p) return;
+  if (p.status === 'arquivado') {
+    p.status = p.prevStatus || 'andamento';
+    delete p.prevStatus;
+    logActivity(p.id, p.name, '—', 'status', 'Projeto reativado');
+  } else {
+    if (!confirm(`Arquivar "${p.name}"? Ele sai da lista, do Dashboard e dos briefings, mas pode ser reativado em "Arquivados".`)) return;
+    p.prevStatus = p.status;
+    p.status = 'arquivado';
+    logActivity(p.id, p.name, '—', 'status', 'Projeto arquivado');
+  }
+  saveState();
+  renderProjectList();
+  renderDashboard();
+}
+
 function renderProjectList() {
   const list = document.getElementById('proj-list');
   const grouped = {};
   CAT_ORDER.forEach(c => grouped[c] = []);
-  state.projects.forEach(p => { if (!grouped[p.cat]) grouped[p.cat] = []; grouped[p.cat].push(p); });
+  const archived = state.projects.filter(p => p.status === 'arquivado');
+  activeProjects().forEach(p => { if (!grouped[p.cat]) grouped[p.cat] = []; grouped[p.cat].push(p); });
 
   list.innerHTML = CAT_ORDER.filter(c => grouped[c].length > 0).map(cat => `
     <div class="cat-group">
@@ -3881,7 +3916,15 @@ function renderProjectList() {
           <span class="status-dot dot-${p.status}"></span>
           <span>${p.name}</span>
         </div>`).join('')}
-    </div>`).join('');
+    </div>`).join('') + (archived.length ? `
+    <div class="cat-group archived-group">
+      <div class="cat-label archived-toggle" onclick="toggleArchivedList()">${showArchived ? '▾' : '▸'} 📦 Arquivados (${archived.length})</div>
+      ${showArchived ? archived.map(p => `
+        <div class="proj-item archived ${currentProj === p.id ? 'selected':''}" onclick="selectProject('${p.id}')">
+          <span class="status-dot dot-arquivado"></span>
+          <span>${p.name}</span>
+        </div>`).join('') : ''}
+    </div>` : '');
 
   if (currentProj) renderDetail(currentProj);
 }
@@ -3935,7 +3978,9 @@ function renderDetailWithView(id, view) {
       <div class="detail-title">${p.name}</div>
       <span class="cat-badge ${catClass}">${p.cat}</span>
       <button class="btn-add" style="background:var(--gray2);color:var(--gray5);margin-left:4px" onclick="openProjModal('${p.id}')">✏ Editar</button>
+      <button class="btn-add btn-archive" onclick="toggleArchive('${p.id}')">${p.status === 'arquivado' ? '↩ Reativar' : '📦 Arquivar'}</button>
     </div>
+    ${p.status === 'arquivado' ? '<div class="archived-banner">📦 Projeto arquivado — não aparece na lista, no Dashboard nem nos briefings. Use “Reativar” para trazê-lo de volta.</div>' : ''}
     <div class="detail-meta">
       <div class="meta-item"><strong>Status:</strong> <span class="proj-status-${p.status}">${STATUS_LABEL[p.status]||p.status}</span></div>
       <div class="meta-item"><strong>Responsável:</strong> ${p.resp}</div>
@@ -4570,7 +4615,7 @@ function limparFiltrosBriefing() {
 function renderBriefing() {
   const projSel = document.getElementById('br-proj');
   if (projSel && projSel.options.length <= 1) {
-    state.projects.forEach(p => {
+    activeProjects().forEach(p => {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = p.name;
@@ -4584,7 +4629,7 @@ function renderBriefing() {
   const status = document.getElementById('br-status')?.value || '';
   const prazo  = document.getElementById('br-prazo')?.value || '';
 
-  let all = state.projects.flatMap(p =>
+  let all = activeProjects().flatMap(p =>
     p.actions.map(a => ({...a, projName: p.name, projId: p.id, projCat: p.cat}))
   ).filter(a => a.status !== 'concluido');
 
@@ -4779,7 +4824,7 @@ function renderHoje() {
   // Populate project filter if empty
   const projSel = document.getElementById('hj-proj');
   if (projSel && projSel.options.length <= 1) {
-    state.projects.forEach(p => {
+    activeProjects().forEach(p => {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = p.name;
@@ -4795,7 +4840,7 @@ function renderHoje() {
   const prazo   = document.getElementById('hj-prazo')?.value || '';
 
   // Base pool: all non-concluded actions
-  const allActions = state.projects.flatMap(p =>
+  const allActions = activeProjects().flatMap(p =>
     p.actions.map(a => ({...a, projName: p.name, projId: p.id, projCat: p.cat}))
   ).filter(a => a.status !== 'concluido');
 
@@ -4852,7 +4897,7 @@ function renderHoje() {
   // Badge on nav
   const badge = document.getElementById('badge-hoje');
   if (badge) {
-    const pending = state.projects.flatMap(p => p.actions).filter(a => a.status !== 'concluido').length;
+    const pending = activeProjects().flatMap(p => p.actions).filter(a => a.status !== 'concluido').length;
     badge.textContent = pending;
     badge.style.display = pending ? '' : 'none';
   }
@@ -5021,7 +5066,7 @@ function renderMeeting() {
   renderMeetingHistory();
 
   const catOrder = ['Contrato','Produto','Marketing','Estratégico','Serviço'];
-  const sorted = [...state.projects].sort((a,b) => {
+  const sorted = [...activeProjects()].sort((a,b) => {
     const si = {urgente:0,andamento:1,bloqueado:2,afazer:3,concluido:4};
     return (si[a.status]||9) - (si[b.status]||9);
   });
@@ -5298,7 +5343,7 @@ function exportarParaClaude() {
   const lines     = ['# Status dos Projetos — Girus\n'];
   const catOrder  = ['Contrato','Produto','Marketing','Estratégico','Serviço'];
   catOrder.forEach(cat => {
-    const projs = state.projects.filter(p => p.cat === cat && p.status !== 'concluido');
+    const projs = activeProjects().filter(p => p.cat === cat && p.status !== 'concluido');
     if (!projs.length) return;
     lines.push(`## ${cat}\n`);
     projs.forEach(p => {
