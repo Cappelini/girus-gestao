@@ -1246,6 +1246,27 @@ body {
 .checklist-items { display:flex; flex-direction:column; gap:3px; margin-bottom:10px; }
 .checklist-item { display:flex; align-items:flex-start; gap:8px; padding:6px 8px; border-radius:6px; background:var(--surface2); }
 .checklist-item:hover { background:var(--surface3); }
+.checklist-drag { cursor:grab; color:var(--text3); font-size:12px; letter-spacing:-2px; line-height:18px; opacity:.45; flex-shrink:0; user-select:none; }
+.checklist-item:hover .checklist-drag { opacity:1; }
+.checklist-item.cl-dragging { opacity:.4; }
+.checklist-item.cl-drop-before { box-shadow: inset 0 2px 0 var(--teal); }
+.checklist-item.cl-drop-after  { box-shadow: inset 0 -2px 0 var(--teal); }
+/* ── EXECUÇÃO DO PROJETO (v3.7) ── */
+.exec-wrap { margin: 0 0 14px; padding: 12px 14px; border-radius: var(--rs); background: var(--surface2); border: 1px solid var(--border); }
+.exec-hd { display:flex; align-items:baseline; gap:10px; margin-bottom:8px; }
+.exec-label { font-size:11px; font-weight:700; color:var(--text2); letter-spacing:.6px; text-transform:uppercase; }
+.exec-pct { font-family:var(--font-data); font-size:22px; font-weight:800; color:var(--teal2); margin-left:auto; }
+.exec-pct.full { color:var(--green); }
+.exec-sub { font-size:11px; color:var(--text3); }
+.exec-bar { height:8px; background:var(--border); border-radius:4px; overflow:hidden; }
+.exec-bar-fill { height:100%; background:var(--teal); border-radius:4px; transition:width .4s; }
+.exec-bar-fill.full { background:var(--green); }
+.proj-pct { margin-left:auto; font-family:var(--font-data); font-size:10px; font-weight:700; color:var(--text3); flex-shrink:0; }
+.proj-pct.full { color:var(--green); }
+.dash-exec { display:inline-flex; align-items:center; gap:6px; margin-left:auto; flex-shrink:0; }
+.dash-exec-bar { width:60px; height:5px; background:var(--border); border-radius:3px; overflow:hidden; }
+.dash-exec-bar > div { height:100%; background:var(--teal); }
+.dash-exec span { font-family:var(--font-data); font-size:11px; font-weight:700; color:var(--text2); min-width:32px; text-align:right; }
 .checklist-item input[type=checkbox] { accent-color:var(--teal); width:15px; height:15px; flex-shrink:0; cursor:pointer; margin-top:1px; }
 .checklist-item-text { flex:1; font-size:13px; color:var(--text); line-height:1.4; word-break:break-word; }
 .checklist-item-text.done { text-decoration:line-through; color:var(--text3); }
@@ -2089,7 +2110,7 @@ body {
       <div id="sidebar-user" style="font-size:10px;color:var(--text3);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
       <button id="theme-toggle" onclick="toggleTheme()" style="width:100%;padding:5px 8px;background:none;border:1px solid var(--border2);border-radius:var(--rs);color:var(--text3);font-size:11px;cursor:pointer;font-family:var(--font);text-align:left;margin-bottom:4px" onmouseover="this.style.color='var(--teal2)'" onmouseout="this.style.color='var(--text3)'">☀ Modo claro</button>
             <button onclick="doLogout()" style="width:100%;padding:5px 8px;background:none;border:1px solid var(--border2);border-radius:var(--rs);color:var(--text3);font-size:11px;cursor:pointer;font-family:var(--font);text-align:left" onmouseover="this.style.color='var(--coral2)'" onmouseout="this.style.color='var(--text3)'">⎋ Sair</button>
-      <div style="font-size:9px;color:var(--text3);opacity:0.5;margin-top:4px;text-align:right">v3.6 · 14/12</div>
+      <div style="font-size:9px;color:var(--text3);opacity:0.5;margin-top:4px;text-align:right">v3.7 · 17/12</div>
       <div id="data-ts" style="font-size:9px;color:var(--text3);opacity:0.6;margin-top:2px;text-align:right"></div>
     </div>
   </div>
@@ -3652,10 +3673,12 @@ function renderDashboard() {
     const aWip = p.actions.filter(a=>a.status==='andamento').length;
     const aDone = p.actions.filter(a=>a.status==='concluido').length;
     const badge = aUrg ? `<span style="color:var(--coral);font-weight:700;font-size:11px">⚡ ${aUrg} urgente${aUrg>1?'s':''}</span>` : `<span style="color:var(--gray4);font-size:11px">${aWip} andamento · ${aDone} ok</span>`;
+    const ex = projectExec(p);
     return `<div class="dash-item" style="cursor:pointer" onclick="showTab('projetos');selectProject('${p.id}')">
       <span class="status-dot dot-${p.status}"></span>
       <span class="dash-item-proj">${p.name}</span>
       <span class="dash-item-txt">${badge}</span>
+      ${ex.n ? `<span class="dash-exec" title="Execução do projeto"><span class="dash-exec-bar"><div style="width:${ex.pct}%;${ex.pct===100?'background:var(--green)':''}"></div></span><span>${ex.pct}%</span></span>` : ''}
     </div>`;
   }).join('');
 
@@ -3881,6 +3904,23 @@ function renderDashCharts(projects, allActions) {
 function activeProjects() {
   return (state.projects || []).filter(p => p.status !== 'arquivado');
 }
+
+// ── EXECUÇÃO DO PROJETO (v3.7) ──
+// Cada ação vale a mesma fatia do projeto. Dentro da ação, a fatia é dividida
+// entre os itens do checklist. Ação concluída = 100% da fatia; sem checklist e
+// não concluída = 0%.
+function actionPct(a) {
+  if (a.status === 'concluido') return 1;
+  const cl = a.checklist || [];
+  if (!cl.length) return 0;
+  return cl.filter(i => i.done).length / cl.length;
+}
+function projectExec(p) {
+  const acts = p.actions || [];
+  if (!acts.length) return { pct: 0, n: 0 };
+  const sum = acts.reduce((t, a) => t + actionPct(a), 0);
+  return { pct: Math.round(sum / acts.length * 100), n: acts.length };
+}
 let showArchived = false;
 function toggleArchivedList() { showArchived = !showArchived; renderProjectList(); }
 function toggleArchive(id) {
@@ -3915,6 +3955,7 @@ function renderProjectList() {
         <div class="proj-item ${currentProj === p.id ? 'selected':''}" onclick="selectProject('${p.id}')">
           <span class="status-dot dot-${p.status}"></span>
           <span>${p.name}</span>
+          ${(() => { const ex = projectExec(p); return ex.n ? `<span class="proj-pct${ex.pct===100?' full':''}" title="Execução do projeto">${ex.pct}%</span>` : ''; })()}
         </div>`).join('')}
     </div>`).join('') + (archived.length ? `
     <div class="cat-group archived-group">
@@ -3988,6 +4029,19 @@ function renderDetailWithView(id, view) {
       <div class="meta-item"><strong>Ações:</strong> ${p.actions.length} total (${nAtv} ativas · ${nDone} concluídas) · ${urgCount} urgente${urgCount!==1?'s':''}</div>
     </div>
     ${p.notes ? `<div class="detail-notes-wrap"><div class="detail-notes">📝 ${p.notes}</div></div>` : ''}
+    ${(() => {
+      const ex = projectExec(p);
+      if (!ex.n) return '';
+      const full = ex.pct === 100 ? ' full' : '';
+      return `<div class="exec-wrap" title="Cada ação vale a mesma fatia do projeto; dentro de cada ação, a fatia é dividida entre os itens do checklist.">
+        <div class="exec-hd">
+          <span class="exec-label">Execução do projeto</span>
+          <span class="exec-sub">${nDone} de ${ex.n} ações concluídas · cada ação vale ${(100/ex.n).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</span>
+          <span class="exec-pct${full}">${ex.pct}%</span>
+        </div>
+        <div class="exec-bar"><div class="exec-bar-fill${full}" style="width:${ex.pct}%"></div></div>
+      </div>`;
+    })()}
     <div class="actions-hd">
       Ações / Entregas
       <div style="display:flex;gap:8px;align-items:center">
@@ -6157,7 +6211,11 @@ function renderChecklistInModal() {
   barEl.style.background = pct === 100 ? 'var(--green)' : 'var(--teal)';
   countEl.textContent    = total ? `${done}/${total}` : '';
   itemsEl.innerHTML      = _modalChecklist.map(item => `
-    <div class="checklist-item">
+    <div class="checklist-item" draggable="true" data-cl-id="${item.id}"
+      ondragstart="clDragStart(event,'${item.id}')" ondragover="clDragOver(event)"
+      ondragleave="this.classList.remove('cl-drop-before','cl-drop-after')"
+      ondrop="clDrop(event,'${item.id}')" ondragend="clDragEnd()">
+      <span class="checklist-drag" title="Arrastar para reordenar">⋮⋮</span>
       <input type="checkbox" ${item.done ? 'checked' : ''}
         onchange="toggleChecklistItem('${item.id}')">
       <span class="checklist-item-text${item.done ? ' done' : ''}">${item.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>
@@ -6183,6 +6241,44 @@ function toggleChecklistItem(id) {
 function deleteChecklistItem(id) {
   _modalChecklist = _modalChecklist.filter(i => i.id !== id);
   renderChecklistInModal();
+}
+
+// Reordenar checklist por arrastar (v3.7)
+let _clDragId = null;
+function clDragStart(e, id) {
+  _clDragId = id;
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', id); } catch(_) {}
+  e.currentTarget.classList.add('cl-dragging');
+}
+function clDragOver(e) {
+  if (!_clDragId) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  const after = (e.clientY - r.top) > r.height / 2;
+  el.classList.toggle('cl-drop-after', after);
+  el.classList.toggle('cl-drop-before', !after);
+}
+function clDrop(e, targetId) {
+  e.preventDefault();
+  e.stopPropagation();
+  const el = e.currentTarget;
+  const after = el.classList.contains('cl-drop-after');
+  const from = _modalChecklist.findIndex(i => i.id === _clDragId);
+  if (from < 0 || _clDragId === targetId) { clDragEnd(); return; }
+  const [moved] = _modalChecklist.splice(from, 1);
+  let to = _modalChecklist.findIndex(i => i.id === targetId);
+  if (after) to++;
+  _modalChecklist.splice(to, 0, moved);
+  clDragEnd();
+  renderChecklistInModal();
+}
+function clDragEnd() {
+  _clDragId = null;
+  document.querySelectorAll('#mac-cl-items .checklist-item').forEach(x =>
+    x.classList.remove('cl-dragging','cl-drop-before','cl-drop-after'));
 }
 
 const VAULT_PIN_KEY    = 'girus_vault_pin';
